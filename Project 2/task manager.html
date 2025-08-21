@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #eef2f7;
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+
+    /* HEADER */
+    header {
+      padding: 20px;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      text-align: center;
+      z-index: 10;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      color: #2c3e50;
+      letter-spacing: 1px;
+    }
+
+    /* CONTROLS */
+    .controls {
+      margin: 15px auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    input, select, button {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    input, select {
+      background: #fff;
+      color: #333;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      color: #fff;
+      transition: 0.3s;
+    }
+
+    button.add { background: #4CAF50; }
+    button.add:hover { background: #43a047; }
+
+    button.search { background: #2196F3; }
+    button.search:hover { background: #1976d2; }
+
+    button.clear { background: #e53935; }
+    button.clear:hover { background: #c62828; }
+
+    /* BOARD */
+    .board {
+      display: flex;
+      justify-content: space-around;
+      padding: 20px;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    /* COLUMN */
+    .column {
+      flex: 1;
+      min-width: 280px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      min-height: 380px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      transition: 0.3s;
+    }
+
+    .column:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 14px rgba(0,0,0,0.15);
+    }
+
+    .column h2 {
+      text-align: center;
+      margin: 10px 0 15px;
+      font-size: 1.2rem;
+      color: #444;
+      border-bottom: 2px solid #f0f0f0;
+      padding-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* TASK CARD */
+    .task {
+      background: #fafafa;
+      margin: 8px 0;
+      padding: 12px;
+      border-radius: 10px;
+      cursor: grab;
+      color: #333;
+      border: 1px solid #e0e0e0;
+      transition: all 0.2s ease;
+      font-size: 14px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .task:hover {
+      background: #f1f1f1;
+      transform: scale(1.02);
+    }
+
+    .low { border-left: 6px solid #4CAF50; }
+    .medium { border-left: 6px solid #ff9800; }
+    .high { border-left: 6px solid #f44336; }
+
+    /* ANIMATIONS */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* NO RESULTS */
+    #noResult {
+      margin: 20px;
+      font-weight: bold;
+      color: #d32f2f;
+      display: none;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📝Task Manager</h1>
+    <div class="controls">
+      <input type="text" id="taskInput" placeholder="Enter a new task">
+      <select id="priority">
+        <option value="low">Low Priority</option>
+        <option value="medium">Medium Priority</option>
+        <option value="high">High Priority</option>
+      </select>
+      <button class="add" onclick="addTask()">+ Add Task</button>
+      
+      <input type="text" id="searchBox" placeholder="Search tasks">
+      <button class="search" onclick="searchTask()">🔍 Search</button>
+      
+      <button class="clear" onclick="clearAll()">🗑 Clear All</button>
+    </div>
+  </header>
+
+  <main class="board">
+    <div class="column" id="todo" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h2>To Do</h2>
+    </div>
+    <div class="column" id="progress" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h2>In Progress</h2>
+    </div>
+    <div class="column" id="done" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h2>Done</h2>
+    </div>
+  </main>
+
+  <p id="noResult">⚠ No results found</p>
+
+  <script>
+    let taskId = 0;
+
+    function addTask() {
+      const input = document.getElementById('taskInput');
+      const priority = document.getElementById('priority').value;
+      const taskText = input.value.trim();
+
+      if (!taskText) return;
+
+      const task = document.createElement('div');
+      task.className = `task ${priority}`;
+      task.draggable = true;
+      task.ondragstart = drag;
+      task.id = `task-${taskId++}`;
+      task.innerText = taskText;
+
+      document.getElementById('todo').appendChild(task);
+      input.value = '';
+    }
+
+    function allowDrop(ev) {
+      ev.preventDefault();
+    }
+
+    function drag(ev) {
+      ev.dataTransfer.setData("text/plain", ev.target.id);
+    }
+
+    function drop(ev) {
+      ev.preventDefault();
+      const data = ev.dataTransfer.getData("text/plain");
+      const task = document.getElementById(data);
+
+      let targetColumn = ev.target;
+      if (!targetColumn.classList.contains("column")) {
+        targetColumn = targetColumn.closest(".column");
+      }
+      if (targetColumn) {
+        targetColumn.appendChild(task);
+      }
+    }
+
+    function searchTask() {
+      const query = document.getElementById("searchBox").value.toLowerCase();
+      const tasks = document.querySelectorAll(".task");
+      const noResultMsg = document.getElementById("noResult");
+      let found = false;
+
+      tasks.forEach(task => {
+        if (!query) {
+          task.style.display = "";
+          found = true;
+        } else if (task.innerText.toLowerCase().includes(query)) {
+          task.style.display = "";
+          found = true;
+        } else {
+          task.style.display = "none";
+        }
+      });
+
+      noResultMsg.style.display = found ? "none" : "block";
+    }
+
+    function clearAll() {
+      document.querySelectorAll(".column").forEach(col => {
+        const title = col.querySelector("h2").outerHTML;
+        col.innerHTML = title; // keep only column header
+      });
+      document.getElementById("noResult").style.display = "none";
+    }
+  </script>
+</body>
+</html>
